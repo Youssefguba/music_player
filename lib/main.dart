@@ -21,47 +21,11 @@ class MiniPlayer extends StatefulWidget {
   State<MiniPlayer> createState() => _MiniPlayerState();
 }
 
-class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
-  bool _isPlaying = false; // used in later steps
-  bool _showLyrics = false; // used in later steps
-  bool _showTrackA = true; // used in later steps
-  double _progressTarget = 0.0;
-
-  late final AnimationController _spinningController;
-  late final AnimationController _bouncingController;
-  late final Animation<double> _bounceAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _spinningController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 7000),
-    )..addStatusListener((status) {
-      if (status == AnimationStatus.completed && _isPlaying) {
-        _spinningController.repeat();
-      }
-    });
-
-    _bouncingController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-
-    _bounceAnimation = Tween<double>(
-      begin: 0.5,
-      end: 1.2,
-    ).chain(CurveTween(curve: Curves.easeOut)).animate(_bouncingController);
-  }
-
-  @override
-  void dispose() {
-    // Memory Leak
-    _spinningController.dispose();
-    _bouncingController.dispose();
-    super.dispose();
-  }
+class _MiniPlayerState extends State<MiniPlayer> {
+  bool _isPlaying = false;
+  bool _showLyrics = false;
+  bool _showTrackA = true;
+  double _progress = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -71,70 +35,34 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // Album card (static for now)
             _albumCard(),
 
             const SizedBox(height: 24),
 
-            // Progress bar placeholder
-            // In Between ( Begin , End )
-            TweenAnimationBuilder<double>(
-              duration:
-                  _isPlaying
-                      ? const Duration(seconds: 5)
-                      : const Duration(milliseconds: 600),
-              tween: Tween(begin: 0.0, end: _progressTarget),
-              curve: Curves.linear,
-              onEnd: () {
-                if (_isPlaying && _progressTarget == 1.0) {
-                  setState(() {
-                    _showTrackA = !_showTrackA; // next track
-                    _progressTarget = 0.0; // reset bar
-                  });
-                }
-              },
-              // child: const _ProgressBar(progress: 1.0),
-              builder: (context, value, child) {
-                return _ProgressBar(progress: value);
-                // return child!;
-              },
-            ),
+            _ProgressBar(progress: _progress),
 
             const SizedBox(height: 16),
 
-            // Controls (static)
             _controllers(),
 
             const SizedBox(height: 8),
 
-            // Lyrics (hidden for now)
             TextButton.icon(
               onPressed: () => setState(() => _showLyrics = !_showLyrics),
               icon: const Icon(Icons.lyrics_outlined),
               label: const Text('Lyrics / Info'),
             ),
 
-            AnimatedOpacity(
-              opacity: _showLyrics ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 300),
-              child: IgnorePointer(
-                ignoring: !_showLyrics,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF181A1F),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'Sample lyrics…\n\nImplicit animations used so far:\n'
-                    '- AnimatedContainer (size, radius, color)\n'
-                    '- AnimatedCrossFade (metadata)\n'
-                    '- AnimatedOpacity (panel)',
-                  ),
+            if (_showLyrics)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF181A1F),
+                  borderRadius: BorderRadius.circular(12),
                 ),
+                child: const Text('Sample lyrics…'),
               ),
-            ),
           ],
         ),
       ),
@@ -150,30 +78,15 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
           icon: const Icon(Icons.skip_previous_rounded),
         ),
         const SizedBox(width: 16),
-        ScaleTransition(
-          scale: _bounceAnimation,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              setState(() {
-                _isPlaying = !_isPlaying;
-                // _progressTarget = _isPlaying ? 1.0 : 0.0;
-
-                if (_isPlaying) {
-                  _spinningController.repeat(); // start spinning
-                  _progressTarget = 1.0;
-                } else {
-                  _spinningController.stop(); // stop spinning
-                  _progressTarget = 0.0;
-                }
-
-                _bouncingController.forward(from: 0);
-              });
-            },
-            icon: Icon(
-              _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            ),
-            label: Text(_isPlaying ? 'Pause' : 'Play'),
-          ),
+        ElevatedButton.icon(
+          onPressed: () {
+            setState(() {
+              _isPlaying = !_isPlaying;
+              _progress = _isPlaying ? 1.0 : 0.0;
+            });
+          },
+          icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+          label: Text(_isPlaying ? 'Pause' : 'Play'),
         ),
         const SizedBox(width: 16),
         IconButton(
@@ -185,45 +98,29 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   }
 
   Widget _albumCard() {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
+    return Container(
       width: double.infinity,
-      height: _isPlaying ? 300 : 220,
-      curve: Curves.linear,
+      height: 260,
       decoration: BoxDecoration(
-        color: _isPlaying ? Colors.deepPurple : const Color(0xFF2B1E2E),
-        borderRadius: BorderRadius.circular(_isPlaying ? 28 : 16),
+        color: const Color(0xFF2B1E2E),
+        borderRadius: BorderRadius.circular(16),
       ),
       padding: const EdgeInsets.all(18),
       child: Stack(
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: RotationTransition(
-              turns: Tween<double>(
-                begin: 0,
-                end: 1,
-              ).animate(_spinningController),
-              child: _Disc(size: 120),
-            ),
+            child: _Disc(size: 120),
           ),
           Align(
             alignment: Alignment.bottomRight,
-            child: AnimatedCrossFade(
-              duration: const Duration(milliseconds: 400),
-              firstChild: const _TrackInfo(
-                title: 'Midnight City',
-                artist: 'M83',
-              ),
-              secondChild: const _TrackInfo(
-                title: 'Everything In Its Right Place',
-                artist: 'Radiohead',
-              ),
-              crossFadeState:
-                  _showTrackA
-                      ? CrossFadeState.showFirst
-                      : CrossFadeState.showSecond,
-            ),
+            child:
+                _showTrackA
+                    ? const _TrackInfo(title: 'Midnight City', artist: 'M83')
+                    : const _TrackInfo(
+                      title: 'Everything In Its Right Place',
+                      artist: 'Radiohead',
+                    ),
           ),
         ],
       ),
