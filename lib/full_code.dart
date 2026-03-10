@@ -27,19 +27,24 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   bool _showTrackA = true;
 
   // Explicit: controller + vsync
-  late final AnimationController _spinCtrl =
-  AnimationController(vsync: this, duration: const Duration(seconds: 8))
-    ..addStatusListener((s) {
-      // keep it spinning while playing
-      if (s == AnimationStatus.completed && _isPlaying) _spinCtrl.repeat();
-    });
+  late final AnimationController _spinCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 8),
+  )..addStatusListener((status) {
+    // keep it spinning while playing
+    if (status == AnimationStatus.completed && _isPlaying) _spinCtrl.repeat();
+  });
 
   // Explicit: bounce for play
-  late final AnimationController _bounceCtrl =
-  AnimationController(vsync: this, duration: const Duration(milliseconds: 250));
-  late final Animation<double> _bounce = Tween<double>(begin: 1.0, end: 1.12)
-      .chain(CurveTween(curve: Curves.easeOut))
-      .animate(_bounceCtrl);
+  late final AnimationController _bounceCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+  );
+
+  late final Animation<double> _bounce = Tween<double>(
+    begin: 1.0,
+    end: 1.12,
+  ).chain(CurveTween(curve: Curves.easeOut)).animate(_bounceCtrl);
 
   // Tween progress (0 → 1)
   double _progressTarget = 0.0;
@@ -54,14 +59,17 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   void _togglePlay() {
     setState(() {
       _isPlaying = !_isPlaying;
+
       if (_isPlaying) {
         _spinCtrl.repeat();
         _progressTarget = 1.0; // drive progress tween
+
         _bounceCtrl
           ..forward(from: 0)
           ..reverse();
       } else {
         _spinCtrl.stop();
+
         _bounceCtrl
           ..forward(from: 0)
           ..reverse();
@@ -71,8 +79,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
   void _nextTrack() {
     setState(() {
-      _showTrackA = !_showTrackA;     // Implicit crossfade
-      _progressTarget = 0.0;          // reset progress
+      _showTrackA = !_showTrackA; // Implicit crossfade
+      _progressTarget = 0.0; // reset progress
     });
   }
 
@@ -82,9 +90,10 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     final trackB = ('Everything In Its Right Place', 'Radiohead');
     final current = _showTrackA ? trackA : trackB;
 
-    final cardSize = _isPlaying ? 260.0 : 220.0;   // Implicit: size change
-    final radius = _isPlaying ? 28.0 : 16.0;       // Implicit: radius change
-    final color = _isPlaying ? const Color(0xFF20263B) : const Color(0xFF2B1E2E);
+    final cardSize = _isPlaying ? 260.0 : 220.0; // Implicit: size change
+    final radius = _isPlaying ? 28.0 : 16.0; // Implicit: radius change
+    final color =
+        _isPlaying ? const Color(0xFF20263B) : const Color(0xFF2B1E2E);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Spinify – Mini Player')),
@@ -117,11 +126,18 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                     alignment: Alignment.bottomRight,
                     child: AnimatedCrossFade(
                       duration: const Duration(milliseconds: 400),
-                      firstChild: _TrackInfo(title: trackA.$1, artist: trackA.$2),
-                      secondChild: _TrackInfo(title: trackB.$1, artist: trackB.$2),
-                      crossFadeState: _showTrackA
-                          ? CrossFadeState.showFirst
-                          : CrossFadeState.showSecond,
+                      firstChild: _TrackInfo(
+                        title: trackA.$1,
+                        artist: trackA.$2,
+                      ),
+                      secondChild: _TrackInfo(
+                        title: trackB.$1,
+                        artist: trackB.$2,
+                      ),
+                      crossFadeState:
+                          _showTrackA
+                              ? CrossFadeState.showFirst
+                              : CrossFadeState.showSecond,
                     ),
                   ),
                 ],
@@ -132,7 +148,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
             // TweenAnimationBuilder for progress
             TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: _progressTarget),
-              duration: _isPlaying ? const Duration(seconds: 30) : const Duration(milliseconds: 600),
+              duration: _isPlaying
+                      ? const Duration(seconds: 30)
+                      : const Duration(milliseconds: 600),
               curve: Curves.linear,
               builder: (context, value, _) {
                 return _ProgressBar(progress: value);
@@ -157,7 +175,11 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                   scale: _bounce,
                   child: ElevatedButton.icon(
                     onPressed: _togglePlay,
-                    icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                    icon: Icon(
+                      _isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
                     label: Text(_isPlaying ? 'Pause' : 'Play'),
                   ),
                 ),
@@ -192,8 +214,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                   ),
                   child: const Text(
                     'Sample lyrics…\n\nUsing AnimatedContainer, AnimatedCrossFade, '
-                        'AnimatedOpacity for implicit; TweenAnimationBuilder for progress; '
-                        'RotationTransition & ScaleTransition driven by AnimationController.',
+                    'AnimatedOpacity for implicit; TweenAnimationBuilder for progress; '
+                    'RotationTransition & ScaleTransition driven by AnimationController.',
                   ),
                 ),
               ),
@@ -218,7 +240,10 @@ class _TrackInfo extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 6),
           Text(artist, style: TextStyle(color: Colors.white.withOpacity(0.7))),
         ],
@@ -252,6 +277,7 @@ class _Disc extends StatelessWidget {
             color: Color(0xFFB0BEC5),
             shape: BoxShape.circle,
           ),
+          child: Icon(Icons.person_2, color: Colors.black),
         ),
       ),
     );

@@ -40,19 +40,18 @@ class _AnimatedSyncIconState extends State<AnimatedSyncIcon> with TickerProvider
       duration: const Duration(milliseconds: 1000),
     )..repeat();
   }
-
   @override
   void dispose() {
+    // critical
+    // text editing controller / animation controller / stream
     controller.dispose();
     super.dispose();
-
     // memory leak
   }
 
   void _toggleAnimation() {
     setState(() {
       isAnimating = !isAnimating;
-
       if (isAnimating) {
         controller.repeat();
       } else {
@@ -82,7 +81,7 @@ class _AnimatedSyncIconState extends State<AnimatedSyncIcon> with TickerProvider
               child: RotationTransition(
                 turns: controller,
                 child: const Icon(
-                  Icons.person,
+                  Icons.refresh,
                   size: 100,
                   color: Colors.teal,
                 ),

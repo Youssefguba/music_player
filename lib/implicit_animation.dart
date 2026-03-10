@@ -46,7 +46,7 @@ class _ToggleTextVisibilityState extends State<ToggleTextVisibility> {
             // Implicit Animation
             AnimatedOpacity(
               opacity: _isVisible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 500),
+              duration: const Duration(milliseconds: 1500),
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
